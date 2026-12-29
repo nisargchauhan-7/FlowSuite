@@ -1,0 +1,28 @@
+# One container that serves both the API and the web app. Used by render.yaml (and any host that builds a Dockerfile).
+#   docker build -f Dockerfile.deploy -t flowsuite .
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY web/package*.json ./
+RUN npm ci
+COPY web/ ./
+# "true" shows one-click demo logins on the sign-in page. Turn it off for a real product.
+ARG VITE_SHOW_DEMO=true
+ENV VITE_SHOW_DEMO=$VITE_SHOW_DEMO
+RUN npm run build
+
+FROM node:22-alpine AS deps
+WORKDIR /app
+COPY server/package*.json ./
+RUN npm ci --omit=dev
+
+FROM node:22-alpine
+ENV NODE_ENV=production SERVE_WEB_DIR=/app/public
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY server/package.json ./
+COPY server/src ./src
+COPY --from=web /web/dist ./public
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=30s --timeout=3s --retries=5 CMD wget -qO- http://127.0.0.1:${PORT:-4000}/api/health || exit 1
+CMD ["node", "src/server.js"]

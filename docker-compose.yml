@@ -1,0 +1,92 @@
+# docker compose up --build   ->  app on http://localhost:8080
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Local inbox: every email the API sends lands here, nothing leaves your machine.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["8025:8025"]
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      mongo: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/flowsuite
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string-of-32-plus-chars}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      TRUST_PROXY: "1"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      EXPOSE_DEV_LINKS: ${EXPOSE_DEV_LINKS:-true}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Email: Mailpit catches every message locally (inbox at http://localhost:8025).
+      # For real delivery, point these at your provider's SMTP settings.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-FlowSuite <no-reply@flowsuite.local>}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_SHOW_DEMO: ${VITE_SHOW_DEMO:-true}
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["8080:80"]
+
+  # docker compose --profile seed run --rm seed
+  seed:
+    profiles: [seed]
+    build: ./server
+    depends_on:
+      mongo: { condition: service_healthy }
+    environment:
+      MONGO_URI: mongodb://mongo:27017/flowsuite
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string-of-32-plus-chars}
+    command: ["node", "src/scripts/seedDemo.js"]
+
+  # docker compose --profile test run --rm test      (runs ALL server tests, including the database ones)
+  test:
+    profiles: [test]
+    build:
+      context: ./server
+      dockerfile: Dockerfile.test
+    depends_on:
+      mongo: { condition: service_healthy }
+    environment:
+      NODE_ENV: test
+      MONGO_TEST_URI: mongodb://mongo:27017/flowsuite_test
+
+  # docker compose --profile backup run --rm backup   (writes a compressed dump into ./backups)
+  backup:
+    profiles: [backup]
+    image: mongo:7
+    depends_on:
+      mongo: { condition: service_healthy }
+    volumes: ["./backups:/backups"]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        mongodump --uri="mongodb://mongo:27017/flowsuite" --archive="/backups/flowsuite-$$(date +%Y%m%d-%H%M%S).archive.gz" --gzip
+        && echo "Backup written to ./backups" && ls -lh /backups | tail -5
+
+volumes:
+  mongo-data:

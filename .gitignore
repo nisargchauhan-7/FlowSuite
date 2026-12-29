@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+.env
+*.log
+
+# database dumps
+backups/
+
+.DS_Store
+*.log
+cookies.txt
+backups/
+coverage/
