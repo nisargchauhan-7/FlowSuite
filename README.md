@@ -331,9 +331,9 @@ Add screenshots of the working application in a `screenshots/` directory and lin
 
 The app deploys as a single service on Render with MongoDB Atlas. The step-by-step guide is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-- Live application: _add the Render URL here after deploying_
-- Backend health endpoint: _add the Render URL here_`/api/health`
-- API documentation: _add the Render URL here_`/api/docs`
+- Live application: https://flowsuite-a8xb.onrender.com
+- Backend health endpoint: https://flowsuite-a8xb.onrender.com/api/health
+- API documentation: https://flowsuite-a8xb.onrender.com/api/docs/
 - Source repository: https://github.com/nisargchauhan-7/FlowSuite
 
 For production, configure a persistent MongoDB database, a strong `JWT_SECRET`, `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=1` and the exact public address in `APP_URL`. Configure Stripe and email credentials only when required. On Render's free tier the service sleeps after 15 minutes without traffic, so the first request can take about a minute.
