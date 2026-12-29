@@ -1,0 +1,46 @@
+{
+  "name": "flowsuite-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FlowSuite multi-tenant SaaS API (Express + MongoDB)",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src tests",
+    "seed:demo": "node src/scripts/seedDemo.js",
+    "stripe:check": "node src/scripts/stripeCheck.js"
+  },
+  "dependencies": {
+    "@sentry/node": "^11.28.0",
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.0",
+    "nodemailer": "^10.6.8",
+    "qrcode": "^1.5.4",
+    "stripe": "^17.5.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^3.24.1",
+    "zod-to-json-schema": "^3.24.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "mongodb-memory-server": "^10.1.2",
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.8"
+  }
+}
